@@ -27,11 +27,52 @@ package jdk.net;
 import java.net.SocketException;
 import java.security.AccessController;
 import java.security.PrivilegedAction;
+import javax.net.ssl.TLSCryptoInfo;
 import jdk.net.ExtendedSocketOptions.PlatformSocketOptions;
 
 class LinuxSocketOptions extends PlatformSocketOptions {
 
     public LinuxSocketOptions() {
+    }
+
+    @Override
+    void setTcpUlp(int fd, String value) throws SocketException {
+        setTcpUlp0(fd, value);
+    }
+
+    @Override
+    boolean tcpUlpSupported() {
+        return tcpUlpSupported0();
+    }
+
+    @Override
+    void setTlsTx(int fd, TLSCryptoInfo value) throws SocketException {
+        setTlsTx0(fd, value);
+    }
+
+    @Override
+    TLSCryptoInfo getTlsTx(int fd) throws SocketException {
+        return getTlsTx0(fd);
+    }
+
+    @Override
+    boolean tlsTxSupported() {
+        return tlsTxSupported0();
+    }
+
+    @Override
+    void setTlsRx(int fd, TLSCryptoInfo value) throws SocketException {
+        setTlsRx0(fd, value);
+    }
+
+    @Override
+    TLSCryptoInfo getTlsRx(int fd) throws SocketException {
+        return getTlsRx0(fd);
+    }
+
+    @Override
+    boolean tlsRxSupported() {
+        return tlsRxSupported0();
     }
 
     @Override
@@ -106,6 +147,14 @@ class LinuxSocketOptions extends PlatformSocketOptions {
     private static native boolean quickAckSupported0();
     private static native boolean incomingNapiIdSupported0();
     private static native int getIncomingNapiId0(int fd) throws SocketException;
+    private static native void setTcpUlp0(int fd, String value) throws SocketException;
+    private static native void setTlsTx0(int fd, TLSCryptoInfo value) throws SocketException;
+    private static native void setTlsRx0(int fd, TLSCryptoInfo value) throws SocketException;
+    private static native TLSCryptoInfo getTlsTx0(int fd) throws SocketException;
+    private static native TLSCryptoInfo getTlsRx0(int fd) throws SocketException;
+    private static native boolean tcpUlpSupported0();
+    private static native boolean tlsTxSupported0();
+    private static native boolean tlsRxSupported0();
     static {
         if (System.getSecurityManager() == null) {
             System.loadLibrary("extnet");

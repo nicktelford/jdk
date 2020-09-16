@@ -33,6 +33,7 @@ import java.security.PrivilegedAction;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import javax.net.ssl.TLSCryptoInfo;
 import jdk.internal.access.JavaIOFileDescriptorAccess;
 import jdk.internal.access.SharedSecrets;
 
@@ -58,6 +59,15 @@ public final class ExtendedSocketOptions {
     }
 
     private ExtendedSocketOptions() { }
+
+    public static final SocketOption<String> TCP_ULP =
+            new ExtSocketOption<String>("TCP_ULP", String.class);
+
+    public static final SocketOption<TLSCryptoInfo> TLS_TX =
+            new ExtSocketOption<TLSCryptoInfo>("TLS_TX", TLSCryptoInfo.class);
+
+    public static final SocketOption<TLSCryptoInfo> TLS_RX =
+            new ExtSocketOption<TLSCryptoInfo>("TLS_RX", TLSCryptoInfo.class);
 
     /**
      * Disable Delayed Acknowledgements.
@@ -183,6 +193,12 @@ public final class ExtendedSocketOptions {
     private static final PlatformSocketOptions platformSocketOptions =
             PlatformSocketOptions.get();
 
+    private static final boolean tcpUlpSupported =
+            platformSocketOptions.tcpUlpSupported();
+    private static final boolean tlsTxSupported =
+            platformSocketOptions.tlsTxSupported();
+    private static final boolean tlsRxSupported =
+            platformSocketOptions.tlsRxSupported();
     private static final boolean quickAckSupported =
             platformSocketOptions.quickAckSupported();
     private static final boolean keepAliveOptSupported =
@@ -201,6 +217,15 @@ public final class ExtendedSocketOptions {
         }
         if (keepAliveOptSupported) {
             options.addAll(Set.of(TCP_KEEPCOUNT, TCP_KEEPIDLE, TCP_KEEPINTERVAL));
+        }
+        if (tcpUlpSupported) {
+            options.add(TCP_ULP);
+        }
+        if (tlsTxSupported) {
+            options.add(TLS_TX);
+        }
+        if (tlsRxSupported) {
+            options.add(TLS_RX);
         }
         return Collections.unmodifiableSet(options);
     }
@@ -233,6 +258,12 @@ public final class ExtendedSocketOptions {
                         throw new UnsupportedOperationException("Attempt to set unsupported option " + option);
                     else
                         throw new SocketException("Attempt to set read only option " + option);
+                } else if (option == TCP_ULP) {
+                    setTcpUlp(fd, (String) value);
+                } else if (option == TLS_TX) {
+                    setTlsTx(fd, (TLSCryptoInfo) value);
+                } else if (option == TLS_RX) {
+                    setTlsRx(fd, (TLSCryptoInfo) value);
                 } else {
                     throw new InternalError("Unexpected option " + option);
                 }
@@ -257,6 +288,10 @@ public final class ExtendedSocketOptions {
                     return getTcpKeepAliveIntvl(fd);
                 } else if (option == SO_INCOMING_NAPI_ID) {
                     return getIncomingNapiId(fd);
+                } else if (option == TLS_TX) {
+                    return getTlsTx(fd);
+                } else if (option == TLS_RX) {
+                    return getTlsRx(fd);
                 } else {
                     throw new InternalError("Unexpected option " + option);
                 }
@@ -266,6 +301,21 @@ public final class ExtendedSocketOptions {
 
     private static final JavaIOFileDescriptorAccess fdAccess =
             SharedSecrets.getJavaIOFileDescriptorAccess();
+
+    private static void setTcpUlp(FileDescriptor fd, String value)
+            throws SocketException {
+        platformSocketOptions.setTcpUlp(fdAccess.get(fd), value);
+    }
+
+    private static void setTlsTx(FileDescriptor fd, TLSCryptoInfo value)
+            throws SocketException {
+        platformSocketOptions.setTlsTx(fdAccess.get(fd), value);
+    }
+
+    private static void setTlsRx(FileDescriptor fd, TLSCryptoInfo value)
+            throws SocketException {
+        platformSocketOptions.setTlsRx(fdAccess.get(fd), value);
+    }
 
     private static void setQuickAckOption(FileDescriptor fd, boolean enable)
             throws SocketException {
@@ -290,6 +340,14 @@ public final class ExtendedSocketOptions {
     private static void setTcpKeepAliveIntvl(FileDescriptor fd, int value)
             throws SocketException {
         platformSocketOptions.setTcpKeepAliveIntvl(fdAccess.get(fd), value);
+    }
+
+    private static TLSCryptoInfo getTlsTx(FileDescriptor fd) throws SocketException {
+        return platformSocketOptions.getTlsTx(fdAccess.get(fd));
+    }
+
+    private static TLSCryptoInfo getTlsRx(FileDescriptor fd) throws SocketException {
+        return platformSocketOptions.getTlsRx(fdAccess.get(fd));
     }
 
     private static int getTcpkeepAliveProbes(FileDescriptor fd) throws SocketException {
@@ -343,6 +401,38 @@ public final class ExtendedSocketOptions {
 
         static PlatformSocketOptions get() {
             return instance;
+        }
+
+        void setTcpUlp(int fd, String value) throws SocketException {
+            throw new UnsupportedOperationException("unsupported TCP_ULP option");
+        }
+
+        boolean tcpUlpSupported() {
+            return false;
+        }
+
+        void setTlsTx(int fd, TLSCryptoInfo value) throws SocketException {
+            throw new UnsupportedOperationException("unsupported TLS_TX option");
+        }
+
+        TLSCryptoInfo getTlsTx(int fd) throws SocketException {
+            throw new UnsupportedOperationException("unsupported TLS_TX option");
+        }
+
+        boolean tlsTxSupported() {
+            return false;
+        }
+
+        void setTlsRx(int fd, TLSCryptoInfo value) throws SocketException {
+            throw new UnsupportedOperationException("unsupported TLS_RX option");
+        }
+
+        TLSCryptoInfo getTlsRx(int fd) throws SocketException {
+            throw new UnsupportedOperationException("unsupported TLS_RX option");
+        }
+
+        boolean tlsRxSupported() {
+            return false;
         }
 
         void setQuickAck(int fd, boolean on) throws SocketException {

@@ -48,6 +48,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.ShortBufferException;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.IvParameterSpec;
+import javax.net.ssl.TLSCryptoInfo;
 import sun.security.ssl.Authenticator.MAC;
 import static sun.security.ssl.CipherType.*;
 import static sun.security.ssl.JsseJce.*;
@@ -618,6 +619,15 @@ enum SSLCipher {
             this.protocolVersion = protocolVersion;
         }
 
+        boolean hasCryptoInfo() {
+            return false;
+        }
+
+        TLSCryptoInfo getCryptoInfo() {
+            throw new UnsupportedOperationException(
+                    "getCryptoInfo is not supported by this cipher");
+        }
+
         static final SSLReadCipher nullTlsReadCipher() {
             try {
                 return B_NULL.createReadCipher(
@@ -690,6 +700,15 @@ enum SSLCipher {
         }
 
         abstract int encrypt(byte contentType, ByteBuffer bb);
+
+        boolean hasCryptoInfo() {
+            return false;
+        }
+
+        TLSCryptoInfo getCryptoInfo() {
+            throw new UnsupportedOperationException(
+                    "getCryptoInfo is not supported by this cipher");
+        }
 
         static final SSLWriteCipher nullTlsWriteCipher() {
             try {
@@ -1600,6 +1619,7 @@ enum SSLCipher {
             private final byte[] fixedIv;
             private final int recordIvSize;
             private final SecureRandom random;
+            private final SSLCipher sslCipher;
 
             GcmReadCipher(Authenticator authenticator,
                     ProtocolVersion protocolVersion,
@@ -1613,8 +1633,31 @@ enum SSLCipher {
                 this.fixedIv = ((IvParameterSpec)params).getIV();
                 this.recordIvSize = sslCipher.ivSize - sslCipher.fixedIvSize;
                 this.random = random;
+                this.sslCipher = sslCipher;
 
                 // DON'T initialize the cipher for AEAD!
+            }
+
+            @Override
+            boolean hasCryptoInfo() {
+                return sslCipher == B_AES_128_GCM || sslCipher == B_AES_256_GCM;
+            }
+
+            @Override
+            TLSCryptoInfo getCryptoInfo() {
+                byte[] sequenceNumber = authenticator.sequenceNumber();
+                if (sslCipher == B_AES_128_GCM) {
+                    return new TLSCryptoInfo.AES_GCM_128(
+                            TLSCryptoInfo.Version.TLS_1_2, sequenceNumber,
+                            fixedIv, sequenceNumber, key.getEncoded());
+                } else if (sslCipher == B_AES_256_GCM) {
+                    return new TLSCryptoInfo.AES_GCM_128(
+                            TLSCryptoInfo.Version.TLS_1_2, sequenceNumber,
+                            fixedIv, sequenceNumber, key.getEncoded());
+                } else {
+                    throw new UnsupportedOperationException(
+                            "getCryptoInfo is not supported by " + sslCipher);
+                }
             }
 
             @Override
@@ -1715,6 +1758,7 @@ enum SSLCipher {
             private final byte[] fixedIv;
             private final int recordIvSize;
             private final SecureRandom random;
+            private final SSLCipher sslCipher;
 
             GcmWriteCipher(Authenticator authenticator,
                     ProtocolVersion protocolVersion,
@@ -1728,8 +1772,31 @@ enum SSLCipher {
                 this.fixedIv = ((IvParameterSpec)params).getIV();
                 this.recordIvSize = sslCipher.ivSize - sslCipher.fixedIvSize;
                 this.random = random;
+                this.sslCipher = sslCipher;
 
                 // DON'T initialize the cipher for AEAD!
+            }
+
+            @Override
+            boolean hasCryptoInfo() {
+                return sslCipher == B_AES_128_GCM || sslCipher == B_AES_256_GCM;
+            }
+
+            @Override
+            TLSCryptoInfo getCryptoInfo() {
+                byte[] sequenceNumber = authenticator.sequenceNumber();
+                if (sslCipher == B_AES_128_GCM) {
+                    return new TLSCryptoInfo.AES_GCM_128(
+                            TLSCryptoInfo.Version.TLS_1_2, sequenceNumber,
+                            fixedIv, sequenceNumber, key.getEncoded());
+                } else if (sslCipher == B_AES_256_GCM) {
+                    return new TLSCryptoInfo.AES_GCM_128(
+                            TLSCryptoInfo.Version.TLS_1_2, sequenceNumber,
+                            fixedIv, sequenceNumber, key.getEncoded());
+                } else {
+                    throw new UnsupportedOperationException(
+                            "getCryptoInfo is not supported by " + sslCipher);
+                }
             }
 
             @Override
@@ -1848,6 +1915,7 @@ enum SSLCipher {
             private final Key key;
             private final byte[] iv;
             private final SecureRandom random;
+            private final SSLCipher sslCipher;
 
             GcmReadCipher(Authenticator authenticator,
                     ProtocolVersion protocolVersion,
@@ -1860,6 +1928,7 @@ enum SSLCipher {
                 this.key = key;
                 this.iv = ((IvParameterSpec)params).getIV();
                 this.random = random;
+                this.sslCipher = sslCipher;
 
                 keyLimitCountdown = cipherLimits.getOrDefault(
                         algorithm.toUpperCase() + ":" + tag[0], 0L);
@@ -1872,6 +1941,32 @@ enum SSLCipher {
                     keyLimitEnabled = true;
                 }
                 // DON'T initialize the cipher for AEAD!
+            }
+
+            @Override
+            boolean hasCryptoInfo() {
+                return sslCipher == B_AES_128_GCM_IV || sslCipher == B_AES_256_GCM_IV;
+            }
+
+            @Override
+            public TLSCryptoInfo getCryptoInfo() {
+                byte[] fixedIv = Arrays.copyOf(iv, sslCipher.fixedIvSize);
+                byte[] nonce = Arrays.copyOfRange(
+                        iv, sslCipher.fixedIvSize, sslCipher.ivSize - 1);
+                if (sslCipher == B_AES_128_GCM_IV) {
+                    return new TLSCryptoInfo.AES_GCM_128(
+                            TLSCryptoInfo.Version.TLS_1_3,
+                            authenticator.sequenceNumber(), fixedIv, nonce,
+                            key.getEncoded());
+                } else if (sslCipher == B_AES_256_GCM_IV) {
+                    return new TLSCryptoInfo.AES_GCM_256(
+                            TLSCryptoInfo.Version.TLS_1_3,
+                            authenticator.sequenceNumber(), fixedIv, nonce,
+                            key.getEncoded());
+                } else {
+                    throw new UnsupportedOperationException(
+                            "getCryptoInfo is not supported by " + sslCipher);
+                }
             }
 
             @Override
@@ -2002,6 +2097,7 @@ enum SSLCipher {
             private final Key key;
             private final byte[] iv;
             private final SecureRandom random;
+            private final SSLCipher sslCipher;
 
             GcmWriteCipher(Authenticator authenticator,
                     ProtocolVersion protocolVersion,
@@ -2014,6 +2110,7 @@ enum SSLCipher {
                 this.key = key;
                 this.iv = ((IvParameterSpec)params).getIV();
                 this.random = random;
+                this.sslCipher = sslCipher;
 
                 keyLimitCountdown = cipherLimits.getOrDefault(
                         algorithm.toUpperCase() + ":" + tag[0], 0L);
@@ -2027,6 +2124,32 @@ enum SSLCipher {
                 }
 
                 // DON'T initialize the cipher for AEAD!
+            }
+
+            @Override
+            boolean hasCryptoInfo() {
+                return sslCipher == B_AES_128_GCM_IV || sslCipher == B_AES_256_GCM_IV;
+            }
+
+            @Override
+            public TLSCryptoInfo getCryptoInfo() {
+                byte[] fixedIv = Arrays.copyOf(iv, sslCipher.fixedIvSize);
+                byte[] nonce = Arrays.copyOfRange(
+                        iv, sslCipher.fixedIvSize, sslCipher.ivSize - 1);
+                if (sslCipher == B_AES_128_GCM_IV) {
+                    return new TLSCryptoInfo.AES_GCM_128(
+                            TLSCryptoInfo.Version.TLS_1_3,
+                            authenticator.sequenceNumber(), fixedIv, nonce,
+                            key.getEncoded());
+                } else if (sslCipher == B_AES_256_GCM_IV) {
+                    return new TLSCryptoInfo.AES_GCM_256(
+                            TLSCryptoInfo.Version.TLS_1_3,
+                            authenticator.sequenceNumber(), fixedIv, nonce,
+                            key.getEncoded());
+                } else {
+                    throw new UnsupportedOperationException(
+                            "getCryptoInfo is not supported by " + sslCipher);
+                }
             }
 
             @Override

@@ -1439,4 +1439,58 @@ public abstract class SSLEngine {
             getHandshakeApplicationProtocolSelector() {
         throw new UnsupportedOperationException();
     }
+
+    /**
+     * Determines if this SSLEngine will provide cryptographic information on
+     * the current TLS session when {@link #getTxCryptoInfo getTxCryptoInfo}
+     * is called.
+     *
+     * @return Whether {@link #getTxCryptoInfo getTxCryptoInfo} will return
+     *         cryptographic information on the current TLS session.
+     */
+    public boolean hasTxCryptoInfo() {
+        return false;
+    }
+
+    /**
+     * Determines if this SSLEngine will provide cryptographic information on
+     * the current TLS session when {@link #getRxCryptoInfo getRxCryptoInfo}
+     * is called.
+     *
+     * @return Whether {@link #getRxCryptoInfo getRxCryptoInfo} will return
+     *         cryptographic information on the current TLS session.
+     */
+    public boolean hasRxCryptoInfo() {
+        return false;
+    }
+
+    /**
+     * Retrieves cryptographic information for transmission in the current
+     * TLS session.
+     *
+     * This is to be used with the TLS offload feature supported on Linux,
+     * by providing this value to the {@link jdk.net.ExtendedSocketOptions#TLS_TX
+     * TLS_TX} socket option.
+     *
+     * @return The cryptographic information for transmission in the current
+     *         TLS session.
+     */
+    public TLSCryptoInfo getTxCryptoInfo() {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Retrieves cryptographic information for receiving in the current
+     * TLS session.
+     *
+     * This is to be used with the TLS offload feature supported on Linux,
+     * by providing this value to the {@link jdk.net.ExtendedSocketOptions#TLS_RX
+     * TLS_RX} socket option.
+     *
+     * @return The cryptographic information for receiving in the current
+     *         TLS session.
+     */
+    public TLSCryptoInfo getRxCryptoInfo() {
+        throw new UnsupportedOperationException();
+    }
 }

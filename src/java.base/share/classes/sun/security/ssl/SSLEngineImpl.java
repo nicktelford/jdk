@@ -46,6 +46,7 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLPeerUnverifiedException;
 import javax.net.ssl.SSLProtocolException;
 import javax.net.ssl.SSLSession;
+import javax.net.ssl.TLSCryptoInfo;
 
 /**
  * Implementation of an non-blocking SSLEngine.
@@ -56,6 +57,26 @@ final class SSLEngineImpl extends SSLEngine implements SSLTransport {
     private final SSLContextImpl        sslContext;
     final TransportContext              conContext;
     private final ReentrantLock         engineLock = new ReentrantLock();
+
+    @Override
+    public boolean hasTxCryptoInfo() {
+        return conContext.outputRecord.writeCipher.hasCryptoInfo();
+    }
+
+    @Override
+    public boolean hasRxCryptoInfo() {
+        return conContext.inputRecord.readCipher.hasCryptoInfo();
+    }
+
+    @Override
+    public TLSCryptoInfo getTxCryptoInfo() {
+        return conContext.outputRecord.writeCipher.getCryptoInfo();
+    }
+
+    @Override
+    public TLSCryptoInfo getRxCryptoInfo() {
+        return conContext.inputRecord.readCipher.getCryptoInfo();
+    }
 
     /**
      * Constructor for an SSLEngine from SSLContext, without

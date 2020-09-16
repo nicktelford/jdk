@@ -1270,7 +1270,10 @@ public final class SSLSocketImpl
                 throw new SocketException("Connection or outbound has closed");
             }
 
-            //
+            // todo: check if TLS offload is supported
+            // todo: if it is, and it's not yet enabled, set-up TLS offload
+            //  using OutputRecord#writeCipher#getTLSCryptoInfo()
+            // todo: when TLS offload is enabled, bypass deliver and write directly to socket
 
             // Delegate the writing to the underlying socket.
             try {
