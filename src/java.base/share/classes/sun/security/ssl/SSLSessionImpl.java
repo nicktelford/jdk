@@ -111,6 +111,9 @@ final class SSLSessionImpl extends ExtendedSSLSession {
     private int                 negotiatedMaxFragLen = -1;
     private int                 maximumPacketSize;
 
+    private final SSLCipher.SSLReadCipher readCipher;
+    private final SSLCipher.SSLWriteCipher writeCipher;
+
     private final Queue<SSLSessionImpl> childSessions =
                                         new ConcurrentLinkedQueue<>();
 
@@ -159,6 +162,8 @@ final class SSLSessionImpl extends ExtendedSSLSession {
         this.creationTime = System.currentTimeMillis();
         this.identificationProtocol = null;
         this.boundValues = new ConcurrentHashMap<>();
+        this.readCipher = null;
+        this.writeCipher = null;
     }
 
     /*
@@ -215,6 +220,8 @@ final class SSLSessionImpl extends ExtendedSSLSession {
         this.creationTime = creationTime;
         this.identificationProtocol = hc.sslConfig.identificationProtocol;
         this.boundValues = new ConcurrentHashMap<>();
+        this.readCipher = hc.conContext.inputRecord.readCipher;
+        this.writeCipher = hc.conContext.outputRecord.writeCipher;
 
         if (SSLLogger.isOn && SSLLogger.isOn("session")) {
              SSLLogger.finest("Session initialized:  " + this);
@@ -248,6 +255,8 @@ final class SSLSessionImpl extends ExtendedSSLSession {
         this.negotiatedMaxFragLen = baseSession.negotiatedMaxFragLen;
         this.maximumPacketSize = baseSession.maximumPacketSize;
         this.boundValues = baseSession.boundValues;
+        this.readCipher = baseSession.readCipher;
+        this.writeCipher = baseSession.writeCipher;
 
         if (SSLLogger.isOn && SSLLogger.isOn("session")) {
              SSLLogger.finest("Session initialized:  " + this);
@@ -514,6 +523,8 @@ final class SSLSessionImpl extends ExtendedSSLSession {
         context = (SSLSessionContextImpl)
                 hc.sslContext.engineGetServerSessionContext();
         this.lastUsedTime = System.currentTimeMillis();
+        this.readCipher = hc.conContext.inputRecord.readCipher;
+        this.writeCipher = hc.conContext.outputRecord.writeCipher;
     }
 
     // Some situations we cannot provide a stateless ticket, but after it

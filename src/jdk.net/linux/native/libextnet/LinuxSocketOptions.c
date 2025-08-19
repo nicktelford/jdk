@@ -83,6 +83,41 @@ static void copyBytes
     (*env)->ReleaseByteArrayElements(env, array, bytes, 0);
 }
 
+static jint mkCryptoInfo(JNIEnv *env, jobject jsslsession, void *crypto, int *sz) {
+    jboolean hasException;
+
+    // todo: ensure the type of our SSLSession is sun.security.ssl.SSLSession
+    switch (JNU_IsInstanceOfByName(env, jsslsession, "sun/security/ssl/SSLSession")) {
+        case 0:
+            JNU_ThrowIllegalArgumentException(env, "must be a sun.security.ssl.SSLSession object");
+            __attribute__ ((fallthrough));
+        case -1:
+            return 1;
+        default:
+            break;
+    }
+
+    // todo: get the TLS version enums we want to compare with from sun.security.ssl.ProtocolVersion (TLS12, TLS13)
+    // todo: check TLS version is as expected
+
+    // todo: get readCipher, ensure it's an instance of
+    // sun.security.ssl.SSLCipher.T13GcmReadCipherGenerator.GcmReadCipher, or
+    // sun.security.ssl.SSLCipher.T12GcmReadCipherGenerator.GcmReadCipher
+    // todo: get readCipher.sslCipher, ensure it's one of:
+    //   sun.security.ssl.SSLCipher#B_AES_128_GCM, sun.security.ssl.SSLCipher#B_AES_256_GCM,
+    //   sun.security.ssl.SSLCipher#B_AES_128_GCM_IV, or sun.security.ssl.SSLCipher#B_AES_256_GCM_IV
+    // todo: generate crypto structure
+
+    // todo: get writeCipher, ensure it's an instance of
+    // sun.security.ssl.SSLCipher.T13GcmWriteCipherGenerator.GcmWriteCipher, or
+    // sun.security.ssl.SSLCipher.T12GcmWriteCipherGenerator.GcmWriteCipher
+    // todo: get readCipher.sslCipher, ensure it's one of:
+    //   sun.security.ssl.SSLCipher#B_AES_128_GCM, sun.security.ssl.SSLCipher#B_AES_256_GCM,
+    //   sun.security.ssl.SSLCipher#B_AES_128_GCM_IV, or sun.security.ssl.SSLCipher#B_AES_256_GCM_IV
+    // todo: generate crypto structure
+
+}
+
 static jint mkCryptoInfo(JNIEnv *env, jobject jcrypto, void *crypto, int *sz) {
     jboolean hasException;
 
